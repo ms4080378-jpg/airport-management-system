@@ -1,0 +1,109 @@
+# Choose one named operation at a time and supply its variables.
+# HTTP headers: { "Authorization": "Bearer <accessToken>" }
+# Password variables must be entered locally; never commit real credentials.
+# Set all flight dates to future UTC values. IDs are UUIDs returned by earlier calls.
+
+query ApiStatus { apiStatus }
+query Me { me { id email role } }
+
+mutation RegisterPassenger($input: RegisterPassengerInput!) {
+  registerPassenger(input: $input) { id name passportNumber nationality }
+}
+# input: {email, password (12-128 chars), name, passportNumber, nationality}
+mutation Login($input: LoginInput!) {
+  login(input: $input) { accessToken expiresIn user { id email role } }
+}
+# input: {email, password}
+
+query Flights($pagination: PaginationInput, $filter: FlightFilterInput) {
+  flightsList(pagination: $pagination, filter: $filter) {
+    total page limit
+    items { id flightNumber departureAirport destinationAirport departureTime arrivalTime airline totalSeats availableSeats status }
+  }
+}
+# pagination: {page:1,limit:20}
+# filter: {destinationAirport:"DXB",airline:"Example Air",departureDate:"2027-01-01",
+#          departureFrom:"2027-01-01T00:00:00Z",departureTo:"2027-01-02T00:00:00Z",status:"ON_TIME"}
+query Flight($id: ID!) {
+  flight(id: $id) { id flightNumber departureAirport destinationAirport departureTime arrivalTime airline availableSeats totalSeats status }
+}
+query FlightManifest($id: ID!) {
+  flight(id: $id) { id bookings { id seatNumber passenger { id name nationality } } staff { id name staffRole } }
+}
+# FlightManifest requires ADMIN or assigned STAFF.
+mutation CreateFlight($input: CreateFlightInput!) {
+  createFlight(input: $input) { id flightNumber totalSeats availableSeats status }
+}
+# input: {flightNumber,departureAirport:"CAI",destinationAirport:"DXB",departureTime,arrivalTime,airline,totalSeats:180}
+mutation UpdateFlight($id: ID!, $input: UpdateFlightInput!) {
+  updateFlight(id: $id, input: $input) { id flightNumber airline totalSeats availableSeats departureTime arrivalTime }
+}
+mutation DeleteFlight($id: ID!) { deleteFlight(id: $id) }
+mutation UpdateFlightStatus($id: ID!, $status: FlightStatus!) {
+  updateFlightStatus(id: $id, status: $status) { id flightNumber status }
+}
+# status: ON_TIME | DELAYED | CANCELED
+
+query Passenger($id: ID) {
+  passenger(id: $id) { id name passportNumber nationality bookings { id seatNumber flight { id flightNumber status } } }
+}
+# Passengers omit id or use their own. Admin supplies the passenger ID.
+query Passengers($pagination: PaginationInput) {
+  passengersList(pagination: $pagination) { id name passportNumber nationality }
+}
+mutation UpdatePassenger($id: ID!, $input: UpdatePassengerInput!) {
+  updatePassenger(id: $id, input: $input) { id name passportNumber nationality }
+}
+mutation DeletePassenger($id: ID!) { deletePassenger(id: $id) }
+
+query Bookings($pagination: PaginationInput) {
+  bookingsList(pagination: $pagination) {
+    id flightId passengerId seatNumber bookedAt
+    flight { id flightNumber status availableSeats }
+    passenger { id name }
+    baggage { id tagNumber weightKg status }
+  }
+}
+mutation BookFlight($input: BookFlightInput!) {
+  bookFlight(input: $input) { id seatNumber bookedAt flight { id flightNumber availableSeats } }
+}
+# input: {flightId, seatNumber?:1, passengerId?:<admin-target>}
+mutation CancelBooking($id: ID!) { cancelBooking(id: $id) }
+
+query Staff($pagination: PaginationInput) {
+  staffList(pagination: $pagination) { id name employeeId staffRole assignedFlightId assignedFlight { id flightNumber status } }
+}
+mutation CreateStaff($input: CreateStaffInput!) {
+  createStaff(input: $input) { id name employeeId staffRole }
+}
+# input: {email,password,name,employeeId,staffRole:"PILOT"}
+mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {
+  updateStaff(id: $id, input: $input) { id name employeeId staffRole }
+}
+mutation AssignStaff($id: ID!, $flightId: ID) {
+  assignStaff(id: $id, flightId: $flightId) { id assignedFlightId }
+}
+# Omit flightId or send null to clear the assignment.
+mutation DeleteStaff($id: ID!) { deleteStaff(id: $id) }
+
+subscription FlightStatus($flightId: ID!) {
+  flightStatusUpdated(flightId: $flightId) { flightId status updatedAt }
+}
+# ws://localhost:3000/graphql, graphql-transport-ws
+# connectionParams: {"authorization":"Bearer <accessToken>"}
+
+query Baggage($bookingId: ID!) {
+  baggageList(bookingId: $bookingId) { id bookingId tagNumber weightKg status checkedInAt }
+}
+mutation CheckInBaggage($input: CheckInBaggageInput!) {
+  checkInBaggage(input: $input) { id bookingId tagNumber weightKg status }
+}
+# input: {bookingId,weightKg:20}. ADMIN or assigned STAFF only.
+mutation UpdateBaggageStatus($id: ID!, $status: BaggageStatus!) {
+  updateBaggageStatus(id: $id, status: $status) { id status }
+}
+# status: CHECKED_IN | LOADED | IN_TRANSIT | ARRIVED | CLAIMED
+mutation DeleteBaggage($id: ID!) { deleteBaggage(id: $id) }
+query Notifications($pagination: PaginationInput) {
+  notificationsList(pagination: $pagination) { id userId type message createdAt }
+}

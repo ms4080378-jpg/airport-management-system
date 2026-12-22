@@ -1,0 +1,89 @@
+# compiled output
+/dist
+/node_modules
+/build
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Logs
+logs
+Logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+.env.*
+!.env.example
+/.vs/
+/obj/
+
+# temp directory
+.temp
+.tmp
+/work/
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Diagnostic reports (https://nodejs.org/api/report.html)
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Local database exports; only the reviewed delivery scripts are versioned.
+*.sql
+*.sql.*
+*.dump
+*.backup
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+*.vhdx
+/DockerBackup/
+/backups/
+/database-backups/
+!/database-scripts/Database.sql
+!/database-scripts/Seed.sql
+
+/docs/FINAL_REVIEW_AR.md
+/docs/implementation-report.ar.md
+/docs/PROJECT_EXPLANATION_AR.md
+/.agents/
+/.claude/
+/AGENTS.md
+/CLAUDE.md

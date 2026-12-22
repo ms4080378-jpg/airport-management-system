@@ -1,0 +1,27 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37111.16 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "airport-management", "airport-management.esproj", "{5C89A5B6-D52F-D635-CF00-3974A631E39D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5C89A5B6-D52F-D635-CF00-3974A631E39D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5C89A5B6-D52F-D635-CF00-3974A631E39D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5C89A5B6-D52F-D635-CF00-3974A631E39D}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{5C89A5B6-D52F-D635-CF00-3974A631E39D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5C89A5B6-D52F-D635-CF00-3974A631E39D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5C89A5B6-D52F-D635-CF00-3974A631E39D}.Release|Any CPU.Deploy.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {63918A77-673C-4C46-83FB-A0A7DEC3F6A1}
+	EndGlobalSection
+EndGlobal

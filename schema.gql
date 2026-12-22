@@ -1,0 +1,239 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type AuthPayload {
+  accessToken: String!
+
+  """Access token lifetime in seconds"""
+  expiresIn: Int!
+  user: User!
+}
+
+type Baggage {
+  bookingId: ID!
+  checkedInAt: DateTime!
+  id: ID!
+  status: BaggageStatus!
+  tagNumber: String!
+  weightKg: Float!
+}
+
+enum BaggageStatus {
+  ARRIVED
+  CHECKED_IN
+  CLAIMED
+  IN_TRANSIT
+  LOADED
+}
+
+input BookFlightInput {
+  flightId: ID!
+  passengerId: ID
+  seatNumber: Int
+}
+
+type Booking {
+  baggage: [Baggage!]!
+  bookedAt: DateTime!
+  flight: Flight!
+  flightId: ID!
+  id: ID!
+  passenger: Passenger!
+  passengerId: ID!
+  seatNumber: Int!
+}
+
+input CheckInBaggageInput {
+  bookingId: ID!
+  weightKg: Float!
+}
+
+input CreateFlightInput {
+  airline: String!
+  arrivalTime: DateTime!
+  departureAirport: String!
+  departureTime: DateTime!
+  destinationAirport: String!
+  flightNumber: String!
+  totalSeats: Int!
+}
+
+input CreateStaffInput {
+  email: String!
+  employeeId: String!
+  name: String!
+  password: String!
+  staffRole: StaffRole!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Flight {
+  airline: String!
+  arrivalTime: DateTime!
+  availableSeats: Int!
+  bookings: [Booking!]!
+  departureAirport: String!
+  departureTime: DateTime!
+  destinationAirport: String!
+  flightNumber: String!
+  id: ID!
+  staff: [Staff!]!
+  status: FlightStatus!
+  totalSeats: Int!
+}
+
+input FlightFilterInput {
+  airline: String
+
+  """UTC date in YYYY-MM-DD format"""
+  departureDate: String
+  departureFrom: DateTime
+  departureTo: DateTime
+  destinationAirport: String
+  status: FlightStatus
+}
+
+type FlightPage {
+  items: [Flight!]!
+  limit: Int!
+  page: Int!
+  total: Int!
+}
+
+enum FlightStatus {
+  CANCELED
+  DELAYED
+  ON_TIME
+}
+
+type FlightStatusEvent {
+  flightId: ID!
+  status: FlightStatus!
+  updatedAt: DateTime!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  assignStaff(flightId: ID, id: ID!): Staff!
+  bookFlight(input: BookFlightInput!): Booking!
+  cancelBooking(id: ID!): Boolean!
+  checkInBaggage(input: CheckInBaggageInput!): Baggage!
+  createFlight(input: CreateFlightInput!): Flight!
+  createStaff(input: CreateStaffInput!): Staff!
+  deleteBaggage(id: ID!): Boolean!
+  deleteFlight(id: ID!): Boolean!
+  deletePassenger(id: ID!): Boolean!
+  deleteStaff(id: ID!): Boolean!
+  login(input: LoginInput!): AuthPayload!
+  registerPassenger(input: RegisterPassengerInput!): Passenger!
+  updateBaggageStatus(id: ID!, status: BaggageStatus!): Baggage!
+  updateFlight(id: ID!, input: UpdateFlightInput!): Flight!
+  updateFlightStatus(id: ID!, status: FlightStatus!): Flight!
+  updatePassenger(id: ID!, input: UpdatePassengerInput!): Passenger!
+  updateStaff(id: ID!, input: UpdateStaffInput!): Staff!
+}
+
+type Notification {
+  createdAt: DateTime!
+  id: ID!
+  message: String!
+  type: String!
+  userId: ID!
+}
+
+input PaginationInput {
+  limit: Int! = 20
+  page: Int! = 1
+}
+
+type Passenger {
+  bookings: [Booking!]!
+  id: ID!
+  name: String!
+  nationality: String!
+  passportNumber: String!
+}
+
+type Query {
+  apiStatus: String!
+  baggageList(bookingId: ID!): [Baggage!]!
+  bookingsList(pagination: PaginationInput): [Booking!]!
+  flight(id: ID!): Flight!
+  flightsList(filter: FlightFilterInput, pagination: PaginationInput): FlightPage!
+  me: User!
+  notificationsList(pagination: PaginationInput): [Notification!]!
+  passenger(id: ID): Passenger!
+  passengersList(pagination: PaginationInput): [Passenger!]!
+  staffList(pagination: PaginationInput): [Staff!]!
+}
+
+input RegisterPassengerInput {
+  email: String!
+  name: String!
+  nationality: String!
+  passportNumber: String!
+  password: String!
+}
+
+type Staff {
+  assignedFlight: Flight
+  assignedFlightId: ID
+  employeeId: String!
+  id: ID!
+  name: String!
+  staffRole: StaffRole!
+}
+
+enum StaffRole {
+  CABIN_CREW
+  GROUND_STAFF
+  PILOT
+  SECURITY
+}
+
+type Subscription {
+  flightStatusUpdated(flightId: ID!): FlightStatusEvent!
+}
+
+input UpdateFlightInput {
+  airline: String
+  arrivalTime: DateTime
+  departureAirport: String
+  departureTime: DateTime
+  destinationAirport: String
+  flightNumber: String
+  totalSeats: Int
+}
+
+input UpdatePassengerInput {
+  name: String
+  nationality: String
+  passportNumber: String
+}
+
+input UpdateStaffInput {
+  employeeId: String
+  name: String
+  staffRole: StaffRole
+}
+
+type User {
+  email: String!
+  id: ID!
+  role: UserRole!
+}
+
+enum UserRole {
+  ADMIN
+  PASSENGER
+  STAFF
+}

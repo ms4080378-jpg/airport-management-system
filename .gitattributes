@@ -1,0 +1,9 @@
+* text=auto eol=lf
+/.agents export-ignore
+/.claude export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/docs/FINAL_REVIEW_AR.md export-ignore
+/docs/implementation-report.ar.md export-ignore
+/docs/PROJECT_EXPLANATION_AR.md export-ignore
+/work export-ignore

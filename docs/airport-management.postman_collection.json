@@ -1,0 +1,1401 @@
+{
+  "info": {
+    "name": "Airport Management API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Import the accompanying environment and run npm run seed in development. Set password locally from SEED_PASSWORD in your local environment; it is never exported here. Login requests save role-specific tokens and the active token into your local Postman environment. Use created IDs for destructive operations. Permissions examples use the seeded staff1/passenger1 identities. FlightStatus is a WebSocket operation: use graphql-transport-ws, send connection_init with authorization, wait for connection_ack, then send subscribe as shown in the request description. All variables and tokens remain local."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get('departureTime')) pm.environment.set('departureTime', new Date(Date.now()+7*86400000).toISOString());",
+          "if (!pm.environment.get('arrivalTime')) pm.environment.set('arrivalTime', new Date(Date.now()+7*86400000+3*3600000).toISOString());"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    expiresIn\n    user {\n      id\n      email\n      role\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{adminEmail}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Login succeeds',()=>pm.expect(result.errors).to.be.undefined);",
+                  "if(result.data?.login?.accessToken){pm.environment.set('adminToken',result.data.login.accessToken);pm.environment.set('token',result.data.login.accessToken);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    expiresIn\n    user {\n      id\n      email\n      role\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{staffEmail}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Login succeeds',()=>pm.expect(result.errors).to.be.undefined);",
+                  "if(result.data?.login?.accessToken){pm.environment.set('staffToken',result.data.login.accessToken);pm.environment.set('token',result.data.login.accessToken);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Passenger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    expiresIn\n    user {\n      id\n      email\n      role\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{passengerEmail}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Login succeeds',()=>pm.expect(result.errors).to.be.undefined);",
+                  "if(result.data?.login?.accessToken){pm.environment.set('passengerToken',result.data.login.accessToken);pm.environment.set('token',result.data.login.accessToken);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ApiStatus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ApiStatus {\n  apiStatus\n}",
+                "variables": "{}"
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me {\n    id\n    email\n    role\n  }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "RegisterPassenger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RegisterPassenger($input: RegisterPassengerInput!) {\n  registerPassenger(input: $input) {\n    id\n    name\n    passportNumber\n    nationality\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"name\": \"Example Passenger\",\n    \"passportNumber\": \"EX123456\",\n    \"nationality\": \"Egyptian\"\n  }\n}"
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result = pm.response.json();",
+                  "if (result.data?.registerPassenger?.id) pm.environment.set('passengerId', result.data.registerPassenger.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flights",
+      "item": [
+        {
+          "name": "Flights",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Flights($pagination: PaginationInput, $filter: FlightFilterInput) {\n  flightsList(pagination: $pagination, filter: $filter) {\n    total\n    page\n    limit\n    items {\n      id\n      flightNumber\n      departureAirport\n      destinationAirport\n      departureTime\n      arrivalTime\n      airline\n      totalSeats\n      availableSeats\n      status\n    }\n  }\n}",
+                "variables": "{\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20\n  },\n  \"filter\": {\n    \"destinationAirport\": \"DXB\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Flight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Flight($id: ID!) {\n  flight(id: $id) {\n    id\n    flightNumber\n    departureAirport\n    destinationAirport\n    departureTime\n    arrivalTime\n    airline\n    availableSeats\n    totalSeats\n    status\n  }\n}",
+                "variables": "{\n  \"id\": \"{{flightId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FlightManifest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query FlightManifest($id: ID!) {\n  flight(id: $id) {\n    id\n    bookings {\n      id\n      seatNumber\n      passenger {\n        id\n        name\n        nationality\n      }\n    }\n    staff {\n      id\n      name\n      staffRole\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"{{flightId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CreateFlight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateFlight($input: CreateFlightInput!) {\n  createFlight(input: $input) {\n    id\n    flightNumber\n    totalSeats\n    availableSeats\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"flightNumber\": \"EX100\",\n    \"departureAirport\": \"CAI\",\n    \"destinationAirport\": \"DXB\",\n    \"departureTime\": \"{{departureTime}}\",\n    \"arrivalTime\": \"{{arrivalTime}}\",\n    \"airline\": \"Example Air\",\n    \"totalSeats\": 180\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result = pm.response.json();",
+                  "if (result.data?.createFlight?.id) pm.environment.set('flightId', result.data.createFlight.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UpdateFlight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateFlight($id: ID!, $input: UpdateFlightInput!) {\n  updateFlight(id: $id, input: $input) {\n    id\n    flightNumber\n    airline\n    totalSeats\n    availableSeats\n    departureTime\n    arrivalTime\n  }\n}",
+                "variables": "{\n  \"id\": \"{{flightId}}\",\n  \"input\": {\n    \"airline\": \"Updated Air\",\n    \"totalSeats\": 190\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeleteFlight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteFlight($id: ID!) {\n  deleteFlight(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{flightId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "UpdateFlightStatus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateFlightStatus($id: ID!, $status: FlightStatus!) {\n  updateFlightStatus(id: $id, status: $status) {\n    id\n    flightNumber\n    status\n  }\n}",
+                "variables": "{\n  \"id\": \"{{flightId}}\",\n  \"status\": \"DELAYED\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Passengers",
+      "item": [
+        {
+          "name": "Passenger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Passenger($id: ID) {\n  passenger(id: $id) {\n    id\n    name\n    passportNumber\n    nationality\n    bookings {\n      id\n      seatNumber\n      flight {\n        id\n        flightNumber\n        status\n      }\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"{{passengerId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Passengers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Passengers($pagination: PaginationInput) {\n  passengersList(pagination: $pagination) {\n    id\n    name\n    passportNumber\n    nationality\n  }\n}",
+                "variables": "{\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "UpdatePassenger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdatePassenger($id: ID!, $input: UpdatePassengerInput!) {\n  updatePassenger(id: $id, input: $input) {\n    id\n    name\n    passportNumber\n    nationality\n  }\n}",
+                "variables": "{\n  \"id\": \"{{passengerId}}\",\n  \"input\": {\n    \"name\": \"Updated Passenger\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeletePassenger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeletePassenger($id: ID!) {\n  deletePassenger(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{passengerId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Staff($pagination: PaginationInput) {\n  staffList(pagination: $pagination) {\n    id\n    name\n    employeeId\n    staffRole\n    assignedFlightId\n    assignedFlight {\n      id\n      flightNumber\n      status\n    }\n  }\n}",
+                "variables": "{\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CreateStaff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateStaff($input: CreateStaffInput!) {\n  createStaff(input: $input) {\n    id\n    name\n    employeeId\n    staffRole\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"staff.new@airport.example\",\n    \"password\": \"{{password}}\",\n    \"name\": \"Example Pilot\",\n    \"employeeId\": \"EMP001\",\n    \"staffRole\": \"PILOT\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result = pm.response.json();",
+                  "if (result.data?.createStaff?.id) pm.environment.set('staffId', result.data.createStaff.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UpdateStaff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {\n  updateStaff(id: $id, input: $input) {\n    id\n    name\n    employeeId\n    staffRole\n  }\n}",
+                "variables": "{\n  \"id\": \"{{staffId}}\",\n  \"input\": {\n    \"name\": \"Updated Pilot\",\n    \"staffRole\": \"GROUND_STAFF\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AssignStaff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AssignStaff($id: ID!, $flightId: ID) {\n  assignStaff(id: $id, flightId: $flightId) {\n    id\n    assignedFlightId\n  }\n}",
+                "variables": "{\n  \"id\": \"{{staffId}}\",\n  \"flightId\": \"{{flightId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeleteStaff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteStaff($id: ID!) {\n  deleteStaff(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{staffId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Bookings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Bookings($pagination: PaginationInput) {\n  bookingsList(pagination: $pagination) {\n    id\n    flightId\n    passengerId\n    seatNumber\n    bookedAt\n    flight {\n      id\n      flightNumber\n      status\n      availableSeats\n    }\n    passenger {\n      id\n      name\n    }\n    baggage {\n      id\n      tagNumber\n      weightKg\n      status\n    }\n  }\n}",
+                "variables": "{\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BookFlight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation BookFlight($input: BookFlightInput!) {\n  bookFlight(input: $input) {\n    id\n    seatNumber\n    bookedAt\n    flight {\n      id\n      flightNumber\n      availableSeats\n    }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"flightId\": \"{{flightId}}\",\n    \"seatNumber\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result = pm.response.json();",
+                  "if (result.data?.bookFlight?.id) pm.environment.set('bookingId', result.data.bookFlight.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CancelBooking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelBooking($id: ID!) {\n  cancelBooking(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{bookingId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Baggage",
+      "item": [
+        {
+          "name": "Baggage",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Baggage($bookingId: ID!) {\n  baggageList(bookingId: $bookingId) {\n    id\n    bookingId\n    tagNumber\n    weightKg\n    status\n    checkedInAt\n  }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CheckInBaggage",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CheckInBaggage($input: CheckInBaggageInput!) {\n  checkInBaggage(input: $input) {\n    id\n    bookingId\n    tagNumber\n    weightKg\n    status\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingId}}\",\n    \"weightKg\": 20\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result = pm.response.json();",
+                  "if (result.data?.checkInBaggage?.id) pm.environment.set('baggageId', result.data.checkInBaggage.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UpdateBaggageStatus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateBaggageStatus($id: ID!, $status: BaggageStatus!) {\n  updateBaggageStatus(id: $id, status: $status) {\n    id\n    status\n  }\n}",
+                "variables": "{\n  \"id\": \"{{baggageId}}\",\n  \"status\": \"LOADED\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeleteBaggage",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteBaggage($id: ID!) {\n  deleteBaggage(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{baggageId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Notifications",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Notifications($pagination: PaginationInput) {\n  notificationsList(pagination: $pagination) {\n    id\n    userId\n    type\n    message\n    createdAt\n  }\n}",
+                "variables": "{\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "FlightStatus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "subscription FlightStatus($flightId: ID!) {\n  flightStatusUpdated(flightId: $flightId) {\n    flightId\n    status\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"flightId\": \"{{flightId}}\"\n}"
+              }
+            },
+            "description": "Use a GraphQL subscription or raw WebSocket request at ws://localhost:3000/graphql with subprotocol graphql-transport-ws. Send {\"type\":\"connection_init\",\"payload\":{\"authorization\":\"Bearer <token>\"}}, wait for connection_ack, then {\"id\":\"1\",\"type\":\"subscribe\",\"payload\":{\"query\":\"subscription($flightId:ID!){flightStatusUpdated(flightId:$flightId){flightId status updatedAt}}\",\"variables\":{\"flightId\":\"<flightId>\"}}}. The HTTP subscription item documents the operation; execute over WebSocket."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Permissions & Validation",
+      "item": [
+        {
+          "name": "Anonymous cannot read accounts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query{me{id}}",
+                "variables": "{}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Expected UNAUTHENTICATED',()=>pm.expect(result.errors?.[0]?.extensions?.code).to.equal('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Passenger cannot create flights",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{passengerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation($input:CreateFlightInput!){createFlight(input:$input){id}}",
+                "variables": "{\n  \"input\": {\n    \"flightNumber\": \"DENIED100\",\n    \"departureAirport\": \"CAI\",\n    \"destinationAirport\": \"DXB\",\n    \"departureTime\": \"{{departureTime}}\",\n    \"arrivalTime\": \"{{arrivalTime}}\",\n    \"airline\": \"Example Air\",\n    \"totalSeats\": 20\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Expected FORBIDDEN',()=>pm.expect(result.errors?.[0]?.extensions?.code).to.equal('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Staff cannot access an unassigned flight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query($id:ID!){flight(id:$id){id}}",
+                "variables": "{\n  \"id\": \"{{unassignedFlightId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Expected FORBIDDEN',()=>pm.expect(result.errors?.[0]?.extensions?.code).to.equal('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Passenger cannot read another profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{passengerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query($id:ID!){passenger(id:$id){id name}}",
+                "variables": "{\n  \"id\": \"{{otherPassengerId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Expected FORBIDDEN',()=>pm.expect(result.errors?.[0]?.extensions?.code).to.equal('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Seat zero is rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{passengerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation($input:BookFlightInput!){bookFlight(input:$input){id}}",
+                "variables": "{\n  \"input\": {\n    \"flightId\": \"{{flightId}}\",\n    \"seatNumber\": 0\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Expected BAD_REQUEST',()=>pm.expect(result.errors?.[0]?.extensions?.code).to.equal('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Canceled flight cannot be booked",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{passengerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation($input:BookFlightInput!){bookFlight(input:$input){id}}",
+                "variables": "{\n  \"input\": {\n    \"flightId\": \"{{unassignedFlightId}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const result=pm.response.json();",
+                  "pm.test('Expected CONFLICT',()=>pm.expect(result.errors?.[0]?.extensions?.code).to.equal('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}
